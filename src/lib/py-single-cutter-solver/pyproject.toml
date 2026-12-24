@@ -1,0 +1,16 @@
+[project]
+name = "py-single-cutter-solver"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = ["cgshop2027-pyutils"]
+
+[tool.uv.sources]
+cgshop2027-pyutils = { git = "https://github.com/CG-SHOP/pyutils27", rev = "e876885c171a8a74ff6601dd196a4e59948e9efb" }
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "single_cutter"
+module-root = ""
