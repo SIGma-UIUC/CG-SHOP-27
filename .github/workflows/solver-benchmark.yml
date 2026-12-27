@@ -34,6 +34,10 @@ jobs:
           enable-cache: false
       - name: Install benchmark utilities
         run: uv sync --frozen --project candidate/src/utils
+      - name: Test exact coverage
+        run: |
+          uv sync --frozen --project candidate/src/solver/rectangular_cutter
+          candidate/src/solver/rectangular_cutter/.venv/bin/python -m pytest -q candidate/src/solver/rectangular_cutter/tests
       - name: Test benchmark input selection and reporting
         run: candidate/src/utils/.venv/bin/python -m unittest discover -s candidate/src/utils -p test_benchmark_pipeline.py
       - name: Enable BenchExec user namespaces on the ephemeral runner
