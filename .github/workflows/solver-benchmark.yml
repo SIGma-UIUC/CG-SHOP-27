@@ -34,7 +34,7 @@ jobs:
           enable-cache: false
       - name: Install benchmark utilities
         run: uv sync --frozen --project candidate/src/utils
-      - name: Test exact coverage
+      - name: Test exact coverage and rectangle ordering
         run: |
           uv sync --frozen --project candidate/src/solver/rectangular_cutter
           candidate/src/solver/rectangular_cutter/.venv/bin/python -m pytest -q candidate/src/solver/rectangular_cutter/tests
