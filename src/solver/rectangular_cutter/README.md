@@ -25,7 +25,10 @@ Motion is on the complete integer grid in the box containing all useful
 covering centers and endpoints. Excursions can be clamped to that box without
 removing a useful covering placement or increasing length. A spanning-tree walk
 shows that at most `2*(number_of_grid_positions - 1)` moves suffice, including
-for prescribed open endpoints. No candidate centers or steps are sampled.
+for prescribed open endpoints. A feasible sweep supplies a shorter horizon
+when possible and a starting solution for CP-SAT. It sweeps the region's
+bounding box using one cutter cell as an anchor, trying both axes and directions.
+All candidate centers remain available to the exact search.
 
 The default guards are 64 required cells and 256 movement-grid positions.
 `solve_coverage()` defaults to 50 seconds of CP-SAT search and requires an exact

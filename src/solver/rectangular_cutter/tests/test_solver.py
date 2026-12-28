@@ -63,6 +63,28 @@ def test_equal_fixed_endpoints_still_cover_the_whole_region():
     assert result.tour().length == result.length
 
 
+@pytest.mark.parametrize("region,cutter,start,end,optimum", [
+    ({(0, 0), (1, 1), (2, 2)}, {(0, 0)}, (0, 0), (2, 2), 4),
+    ({(0, 0), (2, 0)}, {(0, 0)}, None, None, 4),
+    ({(0, 0), (1, 0), (2, 0)}, {(0, 0), (2, 0)}, None, None, 2),
+    ({(0, 0), (1, 0)}, {(2, -1), (3, -1)}, (-3, 1), (0, 1), 3),
+    ({(0, 0), (0, 1), (1, 0)}, {(0, 0)}, (1, 1), (1, 1), 4),
+    ({(0, 0)}, {(0, 0)}, (2, 2), (2, 2), 8),
+    ({(x, y) for x in range(3) for y in range(2)}, {(0, 0)}, None, None, 6),
+    ({(x, y) for x in range(3) for y in range(2)},
+     {(0, 0), (1, 0), (0, 1), (1, 1)}, None, None, 2),
+])
+def test_sweep_bound_preserves_optima_for_sparse_regions_and_offset_cutters(
+        region, cutter, start, end, optimum):
+    result = solve_coverage(region, cutter, start=start, end=end)
+    assert result.optimal and result.length == optimum
+    assert region <= {(x + dx, y + dy) for x, y in result.points for dx, dy in cutter}
+    if start is None:
+        assert result.points[0] == result.points[-1]
+    else:
+        assert (result.points[0], result.points[-1]) == (start, end)
+
+
 def test_invalid_input_does_not_silently_change_the_problem():
     with pytest.raises(ValueError, match="both"):
         solve_coverage({(0, 0)}, {(0, 0)}, start=(0, 0))
