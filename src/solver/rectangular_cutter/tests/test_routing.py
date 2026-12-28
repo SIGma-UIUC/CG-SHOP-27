@@ -388,3 +388,97 @@ def test_tuple_bounds_and_shortest_connectors(bounds):
     connecting = sum(distance(plan.endpoints[i][1], plan.endpoints[(i + 1) % len(bounds)][0])
                      for i in range(len(bounds)))
     assert tour.length == local_cost + connecting
+
+
+def test_real_partitioner_requires_explicit_policy_for_odd_midpoints():
+    from single_cutter import AnnealingConfig, solve_single_cutter
+
+    unit = footprint()
+    with pytest.raises(ValueError, match="odd-by-odd"):
+        solve_single_cutter(unit, unit, router=RectangleRouter(),
+                            config=AnnealingConfig(iterations=0, seconds=0))
+
+
+@pytest.mark.parametrize("mask", [
+    [[True]],
+    [[True, True], [True, False]],
+    [[True, True, True], [True, False, True], [True, True, True]],
+    [[True, False, False, True]],
+])
+def test_real_partition_search_handles_moves_holes_and_disconnected_regions(mask):
+    from single_cutter import AnnealingConfig, solve_single_cutter
+
+    region = CellSet(np.array(mask, dtype=bool), (-5, 7))
+    cutter = footprint(((-1, 0),))
+    saved_region, saved_cutter = region.mask.copy(), cutter.mask.copy()
+    router = RectangleRouter(midpoint_policy="nearest", exact=ExactConfig(time_limit=10))
+    tour = solve_single_cutter(region, cutter, router=router,
+                               config=AnnealingConfig(iterations=6, restarts=1, seed=26, seconds=None))
+    assert isinstance(tour, CutterTour)
+    anchors = set(tour.positions())
+    assert all(any((x - dx, y - dy) in anchors for dx, dy in cutter.cells())
+               for x, y in region.cells())
+    np.testing.assert_array_equal(region.mask, saved_region)
+    np.testing.assert_array_equal(cutter.mask, saved_cutter)
+
+
+def test_real_annealing_cost_shortcut_agrees_with_route_only_after_cache_eviction():
+    from types import SimpleNamespace
+    from single_cutter import AnnealingConfig
+    from single_cutter.annealing import anneal
+
+    region = CellSet(np.array([[1, 1], [1, 0]], dtype=bool), (-2, 4))
+    cutter = footprint()
+    router = RectangleRouter(midpoint_policy="nearest", plan_cache_size=1,
+                             exact=ExactConfig(time_limit=10, cache_size=1))
+    config = AnnealingConfig(iterations=4, restarts=1, seed=26, seconds=None)
+    scored = anneal(region, cutter, router, config)
+    router.clear_cache()
+    eager = anneal(region, cutter, SimpleNamespace(route=router.route), config)
+    assert scored.rectangles == eager.rectangles
+    assert scored.cost == eager.cost == scored.tour.length == eager.tour.length
+
+
+def test_outer_loop_can_use_whole_and_assigned_regions_with_shared_router():
+    from single_cutter import AnnealingConfig, solve as single_solve, solve_single_cutter
+
+    cutter = footprint(((-1, 0),))
+    whole = CellSet(np.ones((1, 4), dtype=bool), (-5, 7))
+    assigned = (CellSet(np.ones((1, 2), dtype=bool), (-5, 7)),
+                CellSet(np.ones((1, 2), dtype=bool), (-3, 7)))
+    router = RectangleRouter(midpoint_policy="nearest", exact=ExactConfig(time_limit=10))
+    config = AnnealingConfig(iterations=3, seconds=None, seed=26)
+    global_tour = solve_single_cutter(whole, cutter, router=router, config=config)
+    regional = [solve_single_cutter(region, cutter, router=router, config=config) for region in assigned]
+    problem = CGSHOP2027Instance.model_validate({
+        "instance_uid": "outer-loop-interface",
+        "region_to_cover": {"outer_boundary": {"x": [-5, -1, -1, -5], "y": [7, 7, 8, 8]},
+                            "inner_boundaries": []},
+        "cutter": {"x": [0, 1, 1, 0], "y": [0, 0, 1, 1]},
+        "cutter_center": [1, 0], "number_of_cutters": 1,
+    })
+    assert check_for_errors(problem, CGSHOP2027Solution(instance_uid=problem.instance_uid,
+                                                      tours=[global_tour])) == []
+    # #25 accepts nonempty assignments. The outer loop supplies an idle tour
+    # for an empty assignment instead of asking the partitioner to route it.
+    for k in (2, 3):
+        x, y = regional[0].start
+        tours = regional + [CutterTour(x=[x], y=[y]) for _ in range(k - len(regional))]
+        solution = CGSHOP2027Solution(instance_uid=problem.instance_uid, tours=tours)
+        assert len(solution.tours) == k
+        assert check_for_errors(problem.model_copy(update={"number_of_cutters": k}), solution) == []
+        # Exercise #25's own whole-instance adapter, which supplies idle cutters.
+        case = problem.model_copy(update={"number_of_cutters": k})
+        adapted = single_solve(case, router=router, config=config)
+        assert len(adapted.tours) == k
+        assert check_for_errors(case, adapted) == []
+
+
+def test_real_partition_search_propagates_exact_solver_limits():
+    from single_cutter import AnnealingConfig, solve_single_cutter
+
+    region = CellSet(np.ones((1, 2), dtype=bool), (0, 0))
+    router = RectangleRouter(midpoint_policy="nearest", exact=ExactConfig(max_cells=1))
+    with pytest.raises(ExactCoverageError, match="cells"):
+        solve_single_cutter(region, footprint(), router=router,
+                            config=AnnealingConfig(iterations=0, seconds=0))

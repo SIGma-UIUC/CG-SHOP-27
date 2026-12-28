@@ -497,6 +497,14 @@ wheels = [
 ]
 
 [[package]]
+name = "py-single-cutter-solver"
+version = "0.1.0"
+source = { git = "https://github.com/Terryq2/CG-SHOP-27?subdirectory=src%2Flib%2Fpy-single-cutter-solver&rev=ad435b38baf10214895f55255197fe11c6127ac5#ad435b38baf10214895f55255197fe11c6127ac5" }
+dependencies = [
+    { name = "cgshop2027-pyutils" },
+]
+
+[[package]]
 name = "pydantic"
 version = "2.14.4"
 source = { registry = "https://pypi.org/simple" }
@@ -640,6 +648,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "py-single-cutter-solver" },
     { name = "pytest" },
 ]
 
@@ -651,6 +660,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "py-single-cutter-solver", git = "https://github.com/Terryq2/CG-SHOP-27?subdirectory=src%2Flib%2Fpy-single-cutter-solver&rev=ad435b38baf10214895f55255197fe11c6127ac5" },
     { name = "pytest", specifier = ">=8" },
 ]
 
