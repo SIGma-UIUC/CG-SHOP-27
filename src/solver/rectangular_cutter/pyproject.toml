@@ -7,10 +7,11 @@ requires-python = ">=3.14"
 dependencies = ["cgshop2027-pyutils", "ortools>=9.15,<10"]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "py-single-cutter-solver"]
 
 [tool.uv.sources]
 cgshop2027-pyutils = { git = "https://github.com/CG-SHOP/pyutils27", rev = "e876885c171a8a74ff6601dd196a4e59948e9efb" }
+py-single-cutter-solver = { git = "https://github.com/Terryq2/CG-SHOP-27", rev = "ad435b38baf10214895f55255197fe11c6127ac5", subdirectory = "src/lib/py-single-cutter-solver" }
 
 [build-system]
 requires = ["uv_build>=0.9,<0.15"]
