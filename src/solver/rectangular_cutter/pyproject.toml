@@ -1,0 +1,27 @@
+[project]
+name = "rectangular-cutter-exact-solver"
+version = "0.1.0"
+description = "PR #21's small exact solver with closed-tour and fixed-endpoint APIs"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = ["cgshop2027-pyutils", "ortools>=9.15,<10"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv.sources]
+cgshop2027-pyutils = { git = "https://github.com/CG-SHOP/pyutils27", rev = "e876885c171a8a74ff6601dd196a4e59948e9efb" }
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "rectangular_cutter"
+module-root = ""
+
+[tool.sigma.benchmark]
+instances = "examples/instances"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

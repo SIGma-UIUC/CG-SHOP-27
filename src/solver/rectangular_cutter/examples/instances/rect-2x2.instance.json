@@ -1,0 +1,39 @@
+{
+  "instance_uid": "rect-2x2",
+  "region_to_cover": {
+    "outer_boundary": {
+      "x": [
+        0,
+        2,
+        2,
+        0
+      ],
+      "y": [
+        0,
+        0,
+        2,
+        2
+      ]
+    },
+    "inner_boundaries": []
+  },
+  "cutter": {
+    "x": [
+      0,
+      1,
+      1,
+      0
+    ],
+    "y": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  "cutter_center": [
+    0,
+    0
+  ],
+  "number_of_cutters": 1
+}
