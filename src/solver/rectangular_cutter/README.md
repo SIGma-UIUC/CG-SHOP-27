@@ -48,3 +48,12 @@ uv run --no-sync pytest -q
 
 The solver's benchmark override uses its tiny bundled instances, leaving the
 competition set unchanged for general solvers.
+
+## Rectangle visitation order
+
+`rectangular_cutter.order.visitation_order()` accepts the candidate endpoint
+sets of rectangles and returns a closed TSP visitation order. It uses OR-Tools
+cheapest-arc initialization and native 2-opt/Or-opt improvement, with minimum
+Manhattan endpoint distance as the proxy cost. The default budget is 128
+accepted solutions. This stage is a heuristic; coverage and actual endpoint
+selection are supplied by the rectangle-routing layer.
