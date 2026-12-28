@@ -80,6 +80,45 @@ def _allowed_transitions(centers: list[Point]) -> list[tuple[int, int, int]]:
     return transitions + [(center, center, 0) for center in range(len(centers))]
 
 
+def _sweep_walk(region: set[Point], cutter: set[Point],
+                start: Point | None, end: Point | None) -> list[Point]:
+    """A feasible incumbent bounds the horizon without excluding better paths.
+
+    Sweep the region's bounding box using one cutter cell as the anchor.
+    Every target is covered at its corresponding placement, even for holes or
+    disconnected cutters. Try both axes and directions to shorten connectors.
+    """
+    xs = list(range(min(x for x, _ in region), max(x for x, _ in region) + 1))
+    ys = list(range(min(y for _, y in region), max(y for _, y in region) + 1))
+    best = None
+    for columns, rows, transpose in ((xs, ys, False), (ys, xs, True)):
+        for horizontal in (columns, columns[::-1]):
+            for vertical in (rows, rows[::-1]):
+                sweep = [(y, x) if transpose else (x, y)
+                         for i, y in enumerate(vertical)
+                         for x in (horizontal if i % 2 == 0 else horizontal[::-1])]
+                for dx, dy in sorted(cutter):
+                    points = [(x - dx, y - dy) for x, y in sweep]
+                    first = points[0] if start is None else start
+                    last = first if end is None else end
+                    length = (len(points) - 1
+                              + sum(abs(a - b) for a, b in zip(first, points[0]))
+                              + sum(abs(a - b) for a, b in zip(points[-1], last)))
+                    if best is None or length < best[0]:
+                        best = (length, first, points, last)
+    _, first, sweep, last = best
+    walk = [first]
+    for target in (sweep[0], *sweep[1:], last):
+        x, y = walk[-1]
+        while x != target[0]:
+            x += 1 if x < target[0] else -1
+            walk.append((x, y))
+        while y != target[1]:
+            y += 1 if y < target[1] else -1
+            walk.append((x, y))
+    return walk
+
+
 def solve_coverage(region_cells: Iterable[Point], cutter_cells: Iterable[Point], *,
                    start: Point | None = None, end: Point | None = None,
                    time_limit: float = MAX_DURATION, require_optimal: bool = True,
@@ -116,6 +155,11 @@ def solve_coverage(region_cells: Iterable[Point], cutter_cells: Iterable[Point],
     # endpoints, traverse their tree path once and every other tree edge twice;
     # hence the original 2*(n-1) closed-walk horizon is also sufficient here.
     max_steps = max(1, 2 * (len(centers) - 1))
+    incumbent = _sweep_walk(region, cutter, start, end)
+    if len(incumbent) - 1 <= max_steps:
+        max_steps = len(incumbent) - 1
+    else:
+        incumbent = None
     tour_length = model.new_int_var(0, max_steps, "tour_length")
     positions = [model.new_int_var(0, len(centers) - 1, f"pos_{step}")
                  for step in range(max_steps + 1)]
@@ -143,6 +187,12 @@ def solve_coverage(region_cells: Iterable[Point], cutter_cells: Iterable[Point],
     model.add(sum(is_moving) == tour_length)
     model.add_element(tour_length, positions, final_position)
     model.minimize(tour_length)
+    if incumbent is not None:
+        model.add_hint(tour_length, max_steps)
+        for position, point in zip(positions, incumbent):
+            model.add_hint(position, index[point])
+        for moving in is_moving:
+            model.add_hint(moving, 1)
 
     backend = cp_model.CpSolver()
     backend.parameters.max_time_in_seconds = time_limit
